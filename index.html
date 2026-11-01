@@ -114,8 +114,8 @@ const STAGES=[
    {t:"10",enter:true},{t:"365",enter:true},{t:"2026",enter:true},{t:"1234",enter:true}]},
  {n:"자음",e:"ㄱ",items:"ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ".split("")},
  {n:"모음",e:"ㅏ",items:"ㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣㅐㅔ".split("")},
- {n:"한 글자 연습",e:"가",items:"가나다라마바사아자차카타파하고구소무너도까따빠싸짜꼬뿌쓰".split("")},
- {n:"Shift 연습",e:"⇧",count:7,items:["ㄲ","ㄸ","ㅃ","ㅆ","ㅉ","!","?"]}
+ {n:"한 글자 연습",e:"가",items:"가나다라마바사아자차카타파하고구소무너도".split("")},
+ {n:"Shift 연습",e:"⇧",count:10,items:["ㄲ","ㄸ","ㅃ","ㅆ","ㅉ","!","?","ㅃ","!","?"]}
 ];
 const LOW="ㅂq ㅈw ㄷe ㄱr ㅅt ㅛy ㅕu ㅑi ㅐo ㅔp ㅁa ㄴs ㅇd ㄹf ㅎg ㅗh ㅓj ㅏk ㅣl ㅋz ㅌx ㅊc ㅍv ㅠb ㅜn ㅡm".split(" ");
 const SH="ㅃQ ㅉW ㄸE ㄲR ㅆT ㅒO ㅖP".split(" ");
@@ -166,13 +166,15 @@ function buildKb(){
   const d=document.createElement("div");d.className="row";
   d.appendChild(mk("",3.5,"sp"));
   const sp=mk("Space 띄어쓰기",7,"fn");keyEls[" "]=sp;d.appendChild(sp);
-  d.appendChild(mk("",4.5,"sp"));
+  const lg=mk("한/영",1.8,"fn");keyEls.lang=lg;d.appendChild(lg);
+  d.appendChild(mk("",2.7,"sp"));
   kb.appendChild(d);
 }
 function setHint(tok){
   Object.values(keyEls).forEach(e=>e.classList&&e.classList.remove("hint"));
   keyEls.shifts.forEach(e=>e.classList.remove("hint"));
   if(tok==null)return;
+  if(tok==="LANG"){keyEls.lang.classList.add("hint");keyEls.bs.classList.add("hint");return}
   if(tok==="BS"){keyEls.bs.classList.add("hint");return}
   if(tok==="ENTER"){keyEls.enter.classList.add("hint");return}
   let m=J2K[tok]||SYM[tok]||{k:tok,s:false};
@@ -232,8 +234,12 @@ function renderHome(){
 }
 function show(id){["home","game","end"].forEach(x=>$(x).classList.toggle("hidden",x!==id))}
 function start(i){
-  cur=i;const pool=[...STAGES[i].items].sort(()=>Math.random()-.5);
-  items=pool.slice(0,STAGES[i].count||8).map(x=>typeof x==="string"?{t:x}:x);idx=0;mistakes=0;show("game");buildKb();next();
+  cur=i;const n=STAGES[i].count||10;let pick;
+  for(let tries=0;tries<200;tries++){
+    pick=[...STAGES[i].items].sort(()=>Math.random()-.5).slice(0,n).map(x=>typeof x==="string"?{t:x}:x);
+    if(pick.every((x,k)=>k===0||x.t!==pick[k-1].t))break;
+  }
+  items=pick;idx=0;mistakes=0;show("game");buildKb();next();
 }
 function next(){
   locked=false;waitEnter=false;const inp=$("inp");inp.classList.remove("bad");
@@ -261,6 +267,7 @@ function onInput(){
   if(!ok){
     inp.classList.add("bad");if(wasOk){mistakes++;beep(180,.15,"square")}
     wasOk=false;
+    if(/[a-zA-Z]/.test(inp.value)&&/[ㄱ-ㅎㅏ-ㅣ가-힣]/.test(item.t)){$("msg").textContent="영어로 써졌어요! 한/영 키를 눌러 한글로 바꾸고, ⌫ 로 지워요";setHint("LANG");return}
     $("msg").textContent=item.pre?"⌫ 백스페이스로 글자를 지워요":"앗! ⌫ 백스페이스로 지우고 다시 해 봐요";
     setHint("BS");return;
   }
