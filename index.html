@@ -70,6 +70,31 @@ input{font-size:clamp(22px,4.6vh,34px);padding:clamp(4px,1vh,10px);margin:0 auto
 .mascot{height:clamp(44px,8vh,66px);display:flex;align-items:center;justify-content:center}
 .mascot svg{height:100%;width:auto}
 .mascot span{display:inline-block;line-height:1;transition:transform .4s}
+#arcade{flex:1;min-height:0}
+#arcade .card{height:100%;margin:0;padding:clamp(8px,1.5vh,14px);display:flex;flex-direction:column;gap:clamp(4px,.8vh,8px)}
+#arcade .top{margin:0}
+#arena{position:relative;flex:1;min-height:80px;border-radius:18px;overflow:hidden;border:3px solid var(--line);background:linear-gradient(#bfe6ff,#eaf8ff)}
+#arena.rain{background:linear-gradient(#8e9ec4,#d4dcf0)}
+#arena.hit{box-shadow:inset 0 0 0 6px #ff4d4d}
+#arena .it{position:absolute;top:0;display:flex;align-items:center;justify-content:center;font-size:clamp(22px,5vh,40px);font-weight:bold;color:#222;will-change:transform}
+#arena .balloon{width:clamp(46px,9vh,72px);height:clamp(54px,11vh,86px);border-radius:50% 50% 46% 46%;box-shadow:inset -6px -8px 0 #0002;margin-left:-30px}
+#arena .balloon::after{content:"";position:absolute;bottom:-14px;left:50%;width:2px;height:14px;background:#666}
+#arena .drop{width:clamp(50px,10vh,76px);height:clamp(50px,10vh,76px);border-radius:50% 50% 50% 50%/62% 62% 38% 38%;background:#7ec8ff;border:3px solid #3a8fd6;margin-left:-30px}
+#arena .boom{font-size:clamp(30px,7vh,56px);margin-left:-30px}
+#arOver{position:absolute;inset:0;background:#000b;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;z-index:5}
+#arOver.hidden{display:none}
+#arOver h2,#arOver p{margin:0}
+#arLives{white-space:nowrap;font-size:clamp(12px,2.4vh,18px)}
+#arena.mole{background:linear-gradient(#a8e08a,#79c25a)}
+#arena .hole{position:absolute;width:clamp(80px,16vh,120px);height:clamp(90px,19vh,140px);overflow:hidden}
+#arena .hole::after{content:"";position:absolute;left:0;right:0;bottom:0;height:22%;background:#5a3c22;border-radius:50%;z-index:2;box-shadow:inset 0 6px 0 #3d2814}
+#arena .hole .mole{position:absolute;left:0;right:0;bottom:10%;transform:translateY(115%);transition:transform .6s ease-out;display:flex;flex-direction:column;align-items:center;gap:1px;z-index:1}
+#arena .hole.up .mole{transform:translateY(0)}
+#arena .hole .mole b{background:#fff;border:3px solid #8a5a2b;border-radius:10px;padding:0 10px;font-size:clamp(16px,3.6vh,30px);color:#222;line-height:1.2}
+#arena .hole .mole svg{width:70%;height:auto}
+#arena .hole .mole u{display:none;text-decoration:none;font-size:clamp(30px,7vh,52px);line-height:1}
+#arena .hole.hit svg{display:none}
+#arena .hole.hit u{display:block}
 </style>
 </head>
 <body>
@@ -79,6 +104,8 @@ input{font-size:clamp(22px,4.6vh,34px);padding:clamp(4px,1vh,10px);margin:0 auto
   <div id="home">
     <div class="card"><p style="text-align:center;font-size:18px;margin:0">단계를 골라 보세요! 화면에서 <b style="color:#d9a900">깜빡이는 노란 키</b>를 찾아 눌러요. 🐣<br><span style="color:var(--sub);font-size:15px">(한글 입력으로 바꾸고 시작해요: 한/영 키)</span></p></div>
     <div class="stages" id="stages"></div>
+    <h2 style="text-align:center;font-size:20px;margin:14px 0 8px">🎉 재미있는 타자 연습 활동</h2>
+    <div class="stages" id="games"></div>
   </div>
 
   <div id="game" class="hidden">
@@ -94,6 +121,19 @@ input{font-size:clamp(22px,4.6vh,34px);padding:clamp(4px,1vh,10px);margin:0 auto
       <input id="inp" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="여기에 입력하세요">
       <div class="kb" id="kb"></div>
       <div class="legend">노란 키가 깜빡이면 그 키를 눌러요 ✨</div>
+    </div>
+  </div>
+
+  <div id="arcade" class="hidden">
+    <div class="card">
+      <div class="top">
+        <button class="btn ghost" id="arBack">← 처음으로</button>
+        <div class="bar"><i id="arProg"></i></div>
+        <span id="arLives"></span>
+      </div>
+      <div id="arena"><div id="arOver" class="hidden"></div></div>
+      <input id="inp2" class="hidden" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="여기에 입력하세요">
+      <div class="kb" id="kb2"></div>
     </div>
   </div>
 
@@ -150,8 +190,8 @@ const ROWS=[
 ];
 const keyEls={shifts:[]};
 function mk(label,flex,cls){const e=document.createElement("div");e.className="key "+(cls||"");e.style.flex=flex+" 1 0";e.innerHTML=label;return e}
-function buildKb(){
-  const kb=$("kb");kb.innerHTML="";keyEls.shifts=[];
+function buildKb(id){
+  const kb=$(id||"kb");kb.innerHTML="";keyEls.shifts=[];
   ROWS.forEach((r,ri)=>{
     const d=document.createElement("div");d.className="row";
     (r.head||[]).forEach(h=>{const e=mk(h[0],h[1],"fn");if(h[2]==="shift")keyEls.shifts.push(e);d.appendChild(e)});
@@ -231,8 +271,9 @@ function renderHome(){
     b.innerHTML=`<b>${st.e}</b>${i+1}. ${st.n}<div class="stars">${"⭐".repeat(n)}${"☆".repeat(3-n)}</div>`;
     b.onclick=()=>start(i);s.appendChild(b);
   });
+  renderGames();
 }
-function show(id){["home","game","end"].forEach(x=>$(x).classList.toggle("hidden",x!==id))}
+function show(id){if(id!=="arcade")AR.running=false;["home","game","end","arcade"].forEach(x=>$(x).classList.toggle("hidden",x!==id))}
 function start(i){
   cur=i;const n=STAGES[i].count||10;let pick;
   for(let tries=0;tries<200;tries++){
@@ -297,6 +338,143 @@ function finish(){
 $("inp").addEventListener("keydown",onKey);
 $("inp").addEventListener("input",onInput);
 $("inp").addEventListener("compositionupdate",()=>setTimeout(onInput,0));
+// ===== arcade games =====
+const GAMES=[{id:"cons",n:"자음 풍선 터트리기",e:"🎈"},{id:"vow",n:"모음 풍선 터트리기",e:"🎈"},{id:"mole",n:"두더지 잡기 (한 글자)",e:'<svg viewBox="0 0 100 90" xmlns="http://www.w3.org/2000/svg" style="height:1em;width:auto"><ellipse cx="50" cy="56" rx="36" ry="32" fill="#8b5e3c"/><ellipse cx="50" cy="66" rx="19" ry="12" fill="#e8c9a0"/><ellipse cx="50" cy="57" rx="9" ry="6.5" fill="#ff8fa3"/><circle cx="35" cy="45" r="4.5" fill="#222"/><circle cx="65" cy="45" r="4.5" fill="#222"/><circle cx="36.5" cy="43.5" r="1.5" fill="#fff"/><circle cx="66.5" cy="43.5" r="1.5" fill="#fff"/><ellipse cx="22" cy="82" rx="11" ry="7" fill="#d9a679"/><ellipse cx="78" cy="82" rx="11" ry="7" fill="#d9a679"/></svg>'}];
+const POOLS={cons:"ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎㄲㄸㅃㅆㅉ".split(""),vow:"ㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣㅐㅔㅒㅖ".split(""),mole:"가나다라마바사아자차카타파하고구소무너도".split("")};
+const BCOL=["#ff8787","#ffa94d","#ffd43b","#8ce99a","#74c0fc","#b197fc","#f783ac"];
+const AR={type:"",items:[],lives:5,score:0,goal:20,running:false,last:0,spawn:0,hint:"",lastX:50,holes:[],lastT:""};
+const typing=()=>AR.type==="mole";
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+function renderGames(){
+  const g=$("games");g.innerHTML="";
+  GAMES.forEach(x=>{
+    const b=document.createElement("button");b.className="stage";const n=save["g_"+x.id]||0;
+    b.innerHTML=`<b>${x.e}</b>${x.n}<div class="stars">${"⭐".repeat(n)}${"☆".repeat(3-n)}</div>`;
+    b.onclick=()=>startArcade(x.id);g.appendChild(b);
+  });
+}
+function startArcade(type){
+  Object.assign(AR,{type,items:[],lives:type==="mole"?10:5,max:type==="mole"?10:5,score:0,running:true,spawn:0,hint:"",lastX:50,holes:[],lastT:""});
+  show("arcade");
+  const ar=$("arena");ar.innerHTML='<div id="arOver" class="hidden"></div>';ar.className=typing()?"mole":"";
+  buildKb("kb2");updUI();
+  const inp=$("inp2");inp.value="";inp.classList.toggle("hidden",!typing());if(typing())freshInput();
+  AR.last=performance.now();requestAnimationFrame(loop);
+}
+function updUI(){
+  $("arLives").textContent="❤️".repeat(Math.max(0,AR.lives))+"🖤".repeat(AR.max-Math.max(0,AR.lives));
+  $("arProg").style.width=Math.min(100,AR.score/AR.goal*100)+"%";
+}
+function place(it){it.el.style.transform=`translateY(${it.y}px)`}
+function spawnBalloon(){
+  const ar=$("arena"),pool=POOLS[AR.type],used=new Set(AR.items.map(i=>i.t));
+  const cand=pool.filter(c=>!used.has(c)),t=rnd(cand.length?cand:pool);
+  let x;do{x=10+Math.random()*76}while(Math.abs(x-AR.lastX)<16);AR.lastX=x;
+  const el=document.createElement("div");el.className="it balloon";el.style.background=rnd(BCOL);
+  el.textContent=t;el.style.left=x+"%";ar.appendChild(el);
+  const it={t,el,h:el.offsetHeight,y:ar.clientHeight};AR.items.push(it);place(it);
+}
+const MOLE_SVG='<svg viewBox="0 0 100 90" xmlns="http://www.w3.org/2000/svg"><ellipse cx="50" cy="56" rx="36" ry="32" fill="#8b5e3c"/><ellipse cx="50" cy="66" rx="19" ry="12" fill="#e8c9a0"/><ellipse cx="50" cy="57" rx="9" ry="6.5" fill="#ff8fa3"/><circle cx="35" cy="45" r="4.5" fill="#222"/><circle cx="65" cy="45" r="4.5" fill="#222"/><circle cx="36.5" cy="43.5" r="1.5" fill="#fff"/><circle cx="66.5" cy="43.5" r="1.5" fill="#fff"/><ellipse cx="22" cy="82" rx="11" ry="7" fill="#d9a679"/><ellipse cx="78" cy="82" rx="11" ry="7" fill="#d9a679"/></svg>';
+function removeHole(hh){hh.el.remove();AR.holes=AR.holes.filter(o=>o!==hh)}
+function spawnMole(lv){
+  const ar=$("arena"),W=ar.clientWidth,H=ar.clientHeight;
+  const el=document.createElement("div");el.className="hole";ar.appendChild(el);
+  const w=el.offsetWidth,h=el.offsetHeight;
+  let x=0,y=0,ok=false;
+  for(let k=0;k<40&&!ok;k++){
+    x=Math.random()*Math.max(1,W-w);y=Math.random()*Math.max(1,H-h);
+    ok=AR.holes.every(o=>Math.abs(o.x-x)>w*1.1||Math.abs(o.y-y)>h*1.1);
+  }
+  if(!ok){el.remove();return}
+  const used=new Set(AR.items.map(i=>i.t));used.add(AR.lastT);
+  const t=rnd(POOLS.mole.filter(c=>!used.has(c)));AR.lastT=t;
+  el.style.left=x+"px";el.style.top=y+"px";
+  el.innerHTML=`<div class="mole"><b>${t}</b>${MOLE_SVG}<u>💥</u></div>`;
+  const hole={el,x,y};AR.holes.push(hole);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add("up")));
+  AR.items.push({t,hole,age:0,ttl:Math.max(4.5,8-.3*(lv-1))});
+}
+function destroy(it){
+  AR.items=AR.items.filter(i=>i!==it);
+  if(typing()){
+    it.hole.el.classList.add("hit");setTimeout(()=>removeHole(it.hole),450);
+  }else{it.el.className="it boom";it.el.style.background="transparent";it.el.textContent="💥";setTimeout(()=>it.el.remove(),260)}
+  AR.score++;beep(660+AR.score*12,.1);updUI();
+  if(AR.score>=AR.goal)arEnd(true);
+}
+function miss(it){
+  AR.items=AR.items.filter(i=>i!==it);
+  if(typing()){it.hole.el.classList.remove("up");setTimeout(()=>removeHole(it.hole),700)}else it.el.remove();
+  AR.lives--;beep(150,.25,"sawtooth");updUI();
+  const ar=$("arena");ar.classList.add("hit");setTimeout(()=>ar.classList.remove("hit"),300);
+  if(AR.lives<=0)arEnd(false);
+}
+function loop(now){
+  if(!AR.running)return;
+  const dt=Math.min(.05,(now-AR.last)/1000);AR.last=now;
+  const lv=1+Math.floor(AR.score/5);
+  AR.spawn-=dt;
+  if(typing()){
+    if(AR.spawn<=0&&AR.items.length<(lv<3?2:3)){spawnMole(lv);AR.spawn=Math.max(1.5,2.8-.12*(lv-1))}
+    for(const it of [...AR.items]){it.age+=dt;if(it.age>=it.ttl){miss(it);if(!AR.running)return}}
+  }else{
+    const H=$("arena").clientHeight;
+    if(AR.spawn<=0&&AR.items.length<6){spawnBalloon();AR.spawn=Math.max(1,2.4-.2*(lv-1))}
+    const v=H/9*(1+.15*(lv-1));
+    for(const it of [...AR.items]){it.y-=v*dt;place(it);if(it.y<=-it.h){miss(it);if(!AR.running)return}}
+  }
+  updateHint();
+  requestAnimationFrame(loop);
+}
+function updateHint(){
+  let h=null;
+  if(AR.items.length){
+    if(!typing()){h=AR.items.reduce((a,b)=>a.y<b.y?a:b).t}
+    else{
+      const v=$("inp2").value,Y=tokens(v);
+      const c=AR.items.filter(i=>{const T=tokens(i.t);return Y.length<=T.length&&Y.every((x,k)=>x===T[k])});
+      if(/[a-zA-Z]/.test(v))h="LANG";
+      else if(Y.length&&!c.length)h="BS";
+      else{const it=(c.length?c:AR.items).reduce((a,b)=>a.age>b.age?a:b);h=tokens(it.t)[Y.length]||tokens(it.t)[0]}
+    }
+  }
+  if(h!==AR.hint){AR.hint=h;setHint(h)}
+}
+function arEnd(win){
+  AR.running=false;setHint(null);$("inp2").blur();
+  const st=win?(AR.lives/AR.max>=.8?3:AR.lives/AR.max>=.4?2:1):0;
+  if(win){const k="g_"+AR.type;if(st>(save[k]||0)){save[k]=st;persist()}}
+  const o=$("arOver");o.classList.remove("hidden");
+  o.innerHTML=`<div style="font-size:48px">${win?"🎉":"💦"}</div><h2>${win?"성공!":"아쉬워요! 다시 해 봐요"}</h2><div style="font-size:34px">${win?"⭐".repeat(st)+"☆".repeat(3-st):""}</div><p>맞힌 개수: ${AR.score}개</p><div><button class="btn" id="arAgain">다시 하기</button> <button class="btn ghost" id="arHome" style="color:#fff;border-color:#fff8">처음으로</button></div>`;
+  $("arAgain").onclick=()=>startArcade(AR.type);$("arHome").onclick=()=>{renderHome();show("home")};
+  if(win)[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.2),i*140));
+}
+const S2J={q:"ㅃ",w:"ㅉ",e:"ㄸ",r:"ㄲ",t:"ㅆ",o:"ㅒ",p:"ㅖ"};
+document.addEventListener("keydown",e=>{
+  if(!AR.running||typing()||!/^Key[A-Z]$/.test(e.code))return;
+  const k=e.code.slice(3).toLowerCase(),j=e.shiftKey?(S2J[k]||null):K2J[k];
+  const it=AR.items.filter(i=>i.t===j).reduce((a,b)=>a&&a.y<b.y?a:b,null);
+  if(it)destroy(it);else beep(200,.08,"square");
+});
+function onTypeInput(){
+  if(!AR.running||!typing())return;
+  const inp=$("inp2"),v=inp.value;
+  const it=AR.items.find(i=>i.t===v);
+  if(it){destroy(it);freshInput();return}
+  const Y=tokens(v);
+  const ok=AR.items.some(i=>{const T=tokens(i.t);return Y.length<=T.length&&Y.every((x,k)=>x===T[k])});
+  inp.classList.toggle("bad",!ok&&v.length>0);
+}
+// replace the input element so the Korean IME buffer is fully cleared
+function freshInput(){
+  const old=$("inp2"),n=old.cloneNode(false);
+  n.value="";n.classList.remove("bad");
+  old.replaceWith(n);n.addEventListener("input",onTypeInput);n.focus();
+}
+$("inp2").addEventListener("input",onTypeInput);
+$("arBack").onclick=()=>{renderHome();show("home")};
+document.addEventListener("click",e=>{if(AR.running&&typing()&&e.target.tagName!=="BUTTON")$("inp2").focus()});
+
 $("back").onclick=()=>{renderHome();show("home")};
 $("home2").onclick=()=>{renderHome();show("home")};
 $("again").onclick=()=>start(cur);
